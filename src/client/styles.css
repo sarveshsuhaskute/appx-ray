@@ -1,0 +1,132 @@
+:root {
+  --ink: #17202e;
+  --muted: #4a5668;
+  --line: #c9d0da;
+  --page: #eef1f5;
+  --blue: #1a4fa3;
+  --green: #0b7a4b;
+  --green-soft: #d6f2e4;
+  --amber-soft: #fff0c2;
+  --red: #c4161c;
+  --red-soft: #fde4e4;
+  color: var(--ink);
+  background: var(--page);
+  font: 18px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3, p, dl, dd, ul { margin: 0; }
+h1 { font-size: 1.5rem; letter-spacing: -0.01em; white-space: nowrap; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1.1rem; }
+
+button, select, input[type="number"] {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #8b97a8;
+  border-radius: 6px;
+  padding: 0.35rem 0.7rem;
+}
+button { cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: 0.45; cursor: default; }
+input[type="number"] { width: 4.8rem; }
+input[type="range"], input[type="checkbox"] { accent-color: var(--blue); }
+:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 2rem;
+  padding: 0.7rem 1.25rem;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.controls fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.7rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.controls label, .playback label { display: flex; align-items: center; gap: 0.45rem; color: var(--muted); }
+.controls select, .controls input, .playback select { color: var(--ink); }
+.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+.danger { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+
+main { display: grid; gap: 0.6rem; padding: 0.6rem 1.25rem 1.25rem; }
+.empty { max-width: 42rem; padding: 3rem 0; display: grid; gap: 0.6rem; font-size: 1.15rem; }
+.empty h2 { font-size: 1.6rem; }
+.error { padding: 0.7rem 1rem; background: var(--red-soft); border: 1px solid var(--red); border-radius: 6px; }
+
+.counters { display: flex; flex-wrap: wrap; gap: 0.2rem 2.4rem; }
+.counters > div { display: flex; align-items: baseline; gap: 0.5rem; }
+.counters dt { color: var(--muted); }
+.counters dd { display: flex; align-items: baseline; gap: 0.5rem; }
+.counters strong { font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.counters span { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+
+.transport { display: grid; gap: 0.5rem; }
+.playback { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.playback input[type="range"] { flex: 1 1 10rem; }
+.play { min-width: 5.5rem; font-weight: 600; }
+.step-count { min-width: 8.5rem; font-variant-numeric: tabular-nums; }
+.message { padding: 0.5rem 0.9rem; font-size: 1.15rem; font-weight: 600; background: #fff; border-radius: 6px; border: 1px solid var(--line); }
+.message-new-state, .message-none { background: var(--green-soft); border-color: var(--green); }
+.message-counterexample, .message-false-alarm { background: var(--amber-soft); border-color: #b98500; }
+
+.message-confirmed { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+.columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.7rem; height: max(520px, 100vh - 236px); }
+.side { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; min-height: 0; }
+.panel { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: 0; padding: 0.7rem 1rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.check { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }
+.trust { padding: 0.35rem 0.8rem; font-size: 0.95rem; background: var(--amber-soft); border-radius: 6px; }
+.diagram { flex: 1; min-height: 0; }
+.table-panel { flex: 9 1 0; min-height: 9rem; }
+.hint { color: var(--muted); font-size: 0.95rem; }
+
+.table-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); }
+table { border-collapse: separate; border-spacing: 0; font-size: 0.92rem; }
+th, td { padding: 0.35rem 0.7rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; }
+.table-scroll thead th { position: sticky; top: 0; z-index: 2; background: #e3e8ef; }
+.table-scroll tr > :first-child { position: sticky; left: 0; min-width: 15rem; white-space: normal; background: #f6f8fa; border-right: 1px solid var(--line); }
+.table-scroll thead tr > :first-child { z-index: 3; background: #e3e8ef; }
+.section th { color: var(--muted); font-weight: 600; }
+.chip { display: inline-block; min-width: 2.4rem; margin-right: 0.6rem; padding: 0 0.4rem; text-align: center; border-radius: 4px; background: var(--blue); color: #fff; }
+.chip-unknown { background: #8a5a00; }
+.table-scroll tbody .row-active > * { background: var(--amber-soft); }
+.table-scroll tbody .row-new > * { background: var(--green-soft); box-shadow: inset 0 2px var(--green), inset 0 -2px var(--green); }
+.table-scroll tr > .column-new { background: var(--amber-soft); }
+
+.theory { flex: 10 1 0; overflow: auto; font-size: 0.95rem; }
+.theory > div { display: grid; gap: 0.4rem; }
+.separations { padding-left: 1.2rem; }
+.topics { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.topics button { padding: 0.1rem 0.55rem; font-size: 0.88rem; }
+.topics button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.example { color: var(--muted); }
+
+.report { flex: 0 0 auto; }
+/* On a low screen the replay takes the place of the table. */
+@media (max-height: 1000px) { .report:not(.report-none) + .table-panel { display: none; } }
+.report-confirmed h2 { color: var(--red); }
+.report-none h2 { color: var(--green); }
+.report-false-alarm h2 { color: #8a5a00; }
+.replay { overflow-x: auto; flex: none; }
+.replay table { font-size: 0.88rem; }
+.replay th, .replay td { padding: 0.15rem 0.45rem; }
+.replay .wrong td { background: var(--red-soft); color: var(--red); font-weight: 700; }
+
+@media (max-width: 1000px) {
+  .columns { height: auto; grid-template-columns: minmax(0, 1fr); }
+  .diagram { flex: none; height: 26rem; }
+  .table-scroll { flex: none; height: 20rem; }
+  .theory { overflow: visible; }
+}
