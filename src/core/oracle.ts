@@ -33,6 +33,8 @@ export class QueryOracle {
     testing: { asked: 0, cached: 0 },
   };
 
+  #longest = 0;
+
   constructor(app: BlackBoxApp) {
     this.#app = app;
     this.actions = [...app.actions];
@@ -47,10 +49,16 @@ export class QueryOracle {
       return known;
     }
     this.#stats[purpose].asked += 1;
+    this.#longest = Math.max(this.#longest, word.length);
     this.#app.reset();
     const outputs = word.map((action) => this.#app.perform(action));
     this.#remember(word, outputs);
     return outputs;
+  }
+
+  /** Number of actions in the longest query that ran on the app. */
+  get longest(): number {
+    return this.#longest;
   }
 
   stats(): QueryStats {

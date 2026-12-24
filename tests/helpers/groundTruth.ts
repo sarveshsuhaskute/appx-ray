@@ -1,3 +1,4 @@
+import { LruCacheApp } from "../../src/apps/external/lruCache.ts";
 import { CartApp } from "../../src/apps/internal/cart.ts";
 import type { InspectableApp } from "../../src/apps/internal/inspectable.ts";
 import { OtpApp } from "../../src/apps/internal/otp.ts";
@@ -15,6 +16,7 @@ const BUILDERS: Record<string, (version: AppVersion) => InspectableApp> = {
   otp: (version) => new OtpApp(version),
   vending: (version) => new VendingApp(version),
   cart: (version) => new CartApp(version),
+  "lru-cache": (version) => new LruCacheApp(version),
 };
 
 /**

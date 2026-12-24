@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { BugReport, ReplayStep } from "../bugfinder/findBug.ts";
 import { statesOf } from "../core/mealy.ts";
-import type { AppsResponse, LearnResponse } from "../server/contract.ts";
-import { findBugs, getApps, learnApp } from "./api.ts";
+import type { AppsResponse, CompareRow, LearnResponse } from "../server/contract.ts";
+import { compareMethods, findBugs, getApps, learnApp } from "./api.ts";
+import { Comparison } from "./components/Comparison.tsx";
 import { Controls, type Settings } from "./components/Controls.tsx";
 import { Counters } from "./components/Counters.tsx";
 import { Diagram } from "./components/Diagram.tsx";
@@ -38,6 +39,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [run, setRun] = useState<LearnResponse | null>(null);
   const [report, setReport] = useState<BugReport | null>(null);
+  const [comparison, setComparison] = useState<readonly CompareRow[] | null>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>("normal");
@@ -49,7 +51,12 @@ export function App() {
     getApps()
       .then((apps) => {
         setInfo(apps);
-        setSettings({ appId: apps.apps[0]!.id, version: "correct", testing: apps.defaults.wMethod });
+        setSettings({
+          appId: apps.apps[0]!.id,
+          version: "correct",
+          testing: apps.defaults.wMethod,
+          counterexamples: "all-suffixes",
+        });
       })
       .catch((reason: Error) => setError(reason.message));
   }, []);
@@ -78,7 +85,7 @@ export function App() {
   );
 
   useEffect(() => {
-    if (!run) return;
+    if (!run || comparison) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (target.closest("input, select, .table-scroll")) return;
@@ -87,7 +94,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [run, index, moveTo]);
+  }, [run, comparison, index, moveTo]);
 
   const work = async (task: () => Promise<void>) => {
     setBusy(true);
@@ -106,6 +113,7 @@ export function App() {
     setSettings(next);
     setRun(null);
     setReport(null);
+    setComparison(null);
     setPlaying(false);
     setError(null);
   };
@@ -115,6 +123,7 @@ export function App() {
       const result = await learnApp(settings!);
       setRun(result);
       setReport(null);
+      setComparison(null);
       setIndex(0);
       setPlaying(true);
     });
@@ -125,6 +134,15 @@ export function App() {
       setPlaying(false);
       setIndex(last);
       setReport(result);
+      setComparison(null);
+    });
+
+  const compare = () =>
+    work(async () => {
+      const { rows } = await compareMethods({ testing: settings!.testing });
+      // The run stays in memory and comes back when the comparison is closed.
+      setPlaying(false);
+      setComparison(rows);
     });
 
   const togglePlay = () => {
@@ -137,7 +155,7 @@ export function App() {
 
   const step = run?.steps[index] ?? null;
   const note = useMemo(
-    () => (report ? BUG_NOTE : step && run ? noteFor(step, run.minimalStates) : null),
+    () => (report ? BUG_NOTE : step && run ? noteFor(step, run.minimalStates, run.counterexamples) : null),
     [report, step, run],
   );
   const bugPath = report?.status === "confirmed" ? report.steps : NO_PATH;
@@ -156,6 +174,7 @@ export function App() {
             onChange={changeSettings}
             onLearn={() => void start()}
             onFindBugs={() => void search()}
+            onCompare={() => void compare()}
           />
         )}
       </header>
@@ -167,7 +186,11 @@ export function App() {
           </p>
         )}
 
-        {!run && !error && appInfo && (
+        {comparison && info && (
+          <Comparison rows={comparison} apps={info.apps} onClose={() => setComparison(null)} />
+        )}
+
+        {!run && !comparison && !error && appInfo && (
           <section className="empty">
             <h2>{appInfo.name}</h2>
             <p>{appInfo.description}</p>
@@ -178,7 +201,7 @@ export function App() {
           </section>
         )}
 
-        {run && step && note && (
+        {run && !comparison && step && note && (
           <>
             <Counters step={step} />
             <div className="transport">
@@ -229,7 +252,7 @@ export function App() {
                     <b>Learned machine:</b> {run.guarantee.text}
                   </p>
                 )}
-                <TheoryPanel note={note} />
+                <TheoryPanel note={note} impostor={run.impostor} />
               </div>
             </div>
           </>

@@ -1,8 +1,10 @@
+import type { CounterexampleMethod } from "../core/counterexample.ts";
 import type { LearningStep } from "../core/lstar.ts";
 import { showWord, type Word } from "../core/mealy.ts";
 import type { TableSnapshot } from "../core/table.ts";
+import type { Impostor } from "../server/contract.ts";
 
-export type TopicId = "mealy" | "classes" | "suffixes" | "testing" | "minimality" | "product";
+export type TopicId = "mealy" | "classes" | "suffixes" | "testing" | "minimality" | "product" | "decidability";
 
 export interface Topic {
   readonly title: string;
@@ -66,6 +68,16 @@ export const TOPICS: Readonly<Record<TopicId, Topic>> = {
     example:
       "With 6 states in each machine there are at most 36 pairs, and none is visited twice.",
   },
+  decidability: {
+    title: "Decidability",
+    idea:
+      "A question is decidable if some algorithm always stops with the right answer. “Do these two " +
+      "finite machines behave the same?” is decidable, because the product has finitely many pairs. " +
+      "For two Turing machines it is undecidable: an algorithm for it would also solve the halting " +
+      "problem. A black box is a different problem again, because its machine is not given.",
+    example:
+      "A test of 5 actions says nothing about action 6, so finitely many tests always leave a gap.",
+  },
 };
 
 export interface Separation {
@@ -97,6 +109,12 @@ export function separations(table: TableSnapshot, prefix: Word): Separation[] {
     });
 }
 
+/** The gap that is left after this run, with the run's own numbers. */
+export const describeImpostor = ({ honestFor, states }: Impostor): string =>
+  `In this run: the longest query had ${honestFor} actions. An app with ${states} states could ` +
+  `give every answer seen so far and be wrong from action ${honestFor + 1} on. AppX-Ray would ` +
+  "learn the same machine from it.";
+
 export interface StepNote {
   readonly topic: TopicId;
   readonly text: string;
@@ -104,7 +122,11 @@ export interface StepNote {
 }
 
 /** What the theory says about one recorded step, using that step's own data. */
-export function noteFor(step: LearningStep, minimalStates: number): StepNote {
+export function noteFor(
+  step: LearningStep,
+  minimalStates: number,
+  counterexamples: CounterexampleMethod = "all-suffixes",
+): StepNote {
   const states = step.diagram.states.length;
   const row = step.row ?? [];
   const stateOfRow = step.table.rows.find(
@@ -158,8 +180,11 @@ export function noteFor(step: LearningStep, minimalStates: number): StepNote {
     case "columns-added":
       return note(
         "suffixes",
-        "Every suffix of the counterexample becomes a column. At least one of them separates " +
-          "states that were wrongly merged, so a new state must appear.",
+        counterexamples === "all-suffixes"
+          ? "Every suffix of the counterexample becomes a column. At least one of them separates " +
+              "states that were wrongly merged, so a new state must appear."
+          : "Binary search along the counterexample found one suffix that separates two histories " +
+              "that were wrongly merged. It is the only new column, and a new state must appear.",
       );
     case "finished":
       return note(

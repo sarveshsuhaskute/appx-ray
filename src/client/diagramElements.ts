@@ -14,6 +14,12 @@ export interface Size {
 
 /** Room kept free around the states for loops and their labels. */
 const MARGIN = { x: 95, y: 108 };
+/** Shorter arrows join two neighbours on a crowded ellipse. */
+const SHORT_ARROW = 180;
+/** Longer arrows run across the middle, where they cross each other. */
+const LONG_ARROW = 320;
+/** Label distances are measured from the edge of the state, not from its centre. */
+const STATE_RADIUS = 27;
 
 /**
  * Place the states on an ellipse around (0, 0). On an ellipse no arrow can run
@@ -91,6 +97,7 @@ export function buildElements(
     // that place is already taken by the ordinary loop of the same state.
     const taken = kind !== "plain" && groups.has(`${from}>${to}:plain`);
     const hasReturn = known.some((edge) => edge.from === to && edge.to === from);
+    const length = Math.hypot(a.x - b.x, a.y - b.y);
     const isUp = a.y <= 1 !== taken;
     return {
       data: {
@@ -101,8 +108,7 @@ export function buildElements(
         label: from === to && kind === "plain" ? text : text.replaceAll(" / ", " /\n"),
         loop: isUp ? "0deg" : "180deg",
         shift: (isUp ? -1 : 1) * (kind === "plain" ? 12 : 20),
-        // Labels sit nearer the source, so that crossing arrows do not share a spot.
-        offset: Math.hypot(a.x - b.x, a.y - b.y) * (hasReturn ? 0.3 : 0.4),
+        offset: labelOffset(length, hasReturn),
       },
       classes: [
         kind,
@@ -119,6 +125,16 @@ export function buildElements(
     { data: { id: "start-edge", source: "start", target: "q0" }, classes: "start-edge" },
     ...edges,
   ];
+}
+
+/**
+ * How far along an arrow its label starts. Labels sit nearer the source, so that
+ * crossing arrows do not share a spot. A short single arrow has room for its label
+ * only halfway between the two states.
+ */
+function labelOffset(length: number, hasReturn: boolean): number {
+  if (hasReturn || length > LONG_ARROW) return length * 0.3;
+  return length < SHORT_ARROW ? length / 2 - STATE_RADIUS : length * 0.4;
 }
 
 /**

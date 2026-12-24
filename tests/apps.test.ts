@@ -99,6 +99,8 @@ const EXPECTED: Record<string, Record<AppVersion, Table>> = {
 };
 
 const VERSIONS: AppVersion[] = ["correct", "buggy"];
+/** The apps written for this project. tests/realPackage.test.ts covers the other one. */
+const SAMPLES = Object.keys(EXPECTED).flatMap((id) => VERSIONS.map((version) => ({ id, version })));
 const ALL = APPS.flatMap(({ id }) => VERSIONS.map((version) => ({ id, version })));
 
 function run(app: BlackBoxApp, word: readonly string[]): string[] {
@@ -125,7 +127,7 @@ function shortestDifferences(id: string, maxLength: number): string[][] {
   return [];
 }
 
-describe.each(ALL)("$id ($version)", ({ id, version }) => {
+describe.each(SAMPLES)("$id ($version)", ({ id, version }) => {
   it("has exactly the intended transitions and outputs", () => {
     expect(realMachine(id, version).table).toEqual(EXPECTED[id]![version]);
   });
@@ -154,6 +156,9 @@ describe.each(ALL)("$id ($version)", ({ id, version }) => {
     expect(new Set(signatures).size).toBe(signatures.length);
   });
 
+});
+
+describe.each(ALL)("$id ($version) as a black box", ({ id, version }) => {
   it("is deterministic and fully restored by reset", () => {
     const app = createApp(id, version);
     const words = wordsOfLength(app.actions, 4);

@@ -17,4 +17,6 @@ export interface AppInfo {
   readonly id: string;
   readonly name: string;
   readonly description: string;
+  /** Set only for software from elsewhere: the published release behind each version. */
+  readonly releases?: Readonly<Record<AppVersion, string>>;
 }

@@ -1,6 +1,8 @@
 import type {
   AppsResponse,
   BugResponse,
+  CompareRequest,
+  CompareResponse,
   ErrorResponse,
   LearnRequest,
   LearnResponse,
@@ -28,3 +30,5 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 export const getApps = () => call<AppsResponse>("/api/apps");
 export const learnApp = (request: LearnRequest) => call<LearnResponse>("/api/learn", request);
 export const findBugs = (runId: string) => call<BugResponse>("/api/bugs", { runId });
+export const compareMethods = (request: CompareRequest) =>
+  call<CompareResponse>("/api/compare", request);

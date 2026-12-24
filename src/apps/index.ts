@@ -1,3 +1,4 @@
+import { LruCacheApp } from "./external/lruCache.ts";
 import { CartApp } from "./internal/cart.ts";
 import { seal, type InspectableApp } from "./internal/inspectable.ts";
 import { OtpApp } from "./internal/otp.ts";
@@ -29,13 +30,18 @@ const ENTRIES: readonly Entry[] = [
     description: "Add an item, apply a coupon, check out and pay.",
     build: (version) => new CartApp(version),
   },
+  {
+    id: "lru-cache",
+    name: "lru-cache (npm)",
+    description:
+      "A published npm package by Isaac Z. Schlueter, not written for this project. " +
+      "It stores values under keys. Here it has room for two.",
+    releases: { correct: "7.2.3", buggy: "7.1.3" },
+    build: (version) => new LruCacheApp(version),
+  },
 ];
 
-export const APPS: readonly AppInfo[] = ENTRIES.map(({ id, name, description }) => ({
-  id,
-  name,
-  description,
-}));
+export const APPS: readonly AppInfo[] = ENTRIES.map(({ build: _, ...info }) => info);
 
 /** Create a fresh app. The result exposes nothing but the public interface. */
 export function createApp(id: string, version: AppVersion): BlackBoxApp {

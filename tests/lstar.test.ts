@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { APPS, createApp, type AppVersion, type BlackBoxApp } from "../src/apps/index.ts";
-import { learn, suffixesOf, type LearningResult } from "../src/core/lstar.ts";
+import { suffixesOf } from "../src/core/counterexample.ts";
+import { learn, type LearningResult } from "../src/core/lstar.ts";
 import { statesOf } from "../src/core/mealy.ts";
 import { QueryOracle } from "../src/core/oracle.ts";
 import { ObservationTable } from "../src/core/table.ts";
@@ -25,7 +26,7 @@ describe.each(ALL)("learning $id ($version) with a perfect teacher", ({ id, vers
   it("gives a machine equivalent to the real one, with no spare states", () => {
     const { machine } = learnApp(id, version);
     expect(difference(machine, real)).toBeNull();
-    expect(statesOf(machine)).toHaveLength(statesOf(real).length);
+    expect(statesOf(machine)).toHaveLength(countDistinctStates(real));
   });
 
   it("records steps that only ever grow and end at the final machine", () => {
@@ -166,5 +167,5 @@ it("gives up on an app with unlimited states", () => {
     },
     perform: () => `${++count}`,
   };
-  expect(() => learn(counter, () => null, 20)).toThrow("may not be finite");
+  expect(() => learn(counter, () => null, { maxStates: 20 })).toThrow("may not be finite");
 });

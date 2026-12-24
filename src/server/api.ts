@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { APPS, createApp, type AppVersion } from "../apps/index.ts";
 import { findBug } from "../bugfinder/findBug.ts";
+import { COUNTEREXAMPLE_METHODS, type CounterexampleMethod } from "../core/counterexample.ts";
+import { impostorOf } from "../core/impostor.ts";
 import { learn } from "../core/lstar.ts";
 import { statesOf, type MealyMachine } from "../core/mealy.ts";
 import { minimise } from "../core/minimise.ts";
@@ -18,9 +20,12 @@ import { specOf } from "../specs/index.ts";
 import type {
   AppsResponse,
   BugResponse,
+  CompareResponse,
+  CompareRow,
   ErrorResponse,
   LearnRequest,
   LearnResponse,
+  MethodCost,
 } from "./contract.ts";
 
 /** A mistake in the request, reported to the user as it is. */
@@ -57,8 +62,8 @@ export function buildApi(): Express {
   });
 
   server.post("/api/learn", (request, response) => {
-    const { appId, version, testing } = readLearnRequest(request.body);
-    const result = learn(createApp(appId, version), createTester(testing));
+    const { appId, version, testing, counterexamples } = readLearnRequest(request.body);
+    const result = learn(createApp(appId, version), createTester(testing), { counterexamples });
     const guarantee = guaranteeOf(testing, result.machine);
 
     const runId = randomUUID();
@@ -66,8 +71,43 @@ export function buildApi(): Express {
     if (runs.size > MAX_RUNS) runs.delete(runs.keys().next().value!);
 
     const minimalStates = statesOf(minimise(result.machine)).length;
-    const body: LearnResponse = { ...result, runId, guarantee, minimalStates };
+    const honestFor = result.longestQuery;
+    const impostor = {
+      honestFor,
+      states: statesOf(minimise(impostorOf(result.machine, honestFor))).length,
+    };
+    const body: LearnResponse = {
+      ...result,
+      runId,
+      guarantee,
+      minimalStates,
+      counterexamples,
+      impostor,
+    };
     response.json(body);
+  });
+
+  server.post("/api/compare", (request, response) => {
+    const testing = readTesting(isRecord(request.body) ? request.body["testing"] : undefined);
+    const versions: AppVersion[] = ["correct", "buggy"];
+    const rows = APPS.flatMap(({ id }) =>
+      versions.map((version): CompareRow => {
+        const cost = (counterexamples: CounterexampleMethod): MethodCost => {
+          const app = createApp(id, version);
+          const run = learn(app, createTester(testing), { counterexamples });
+          return {
+            learning: run.stats.learning.asked,
+            testing: run.stats.testing.asked,
+            states: statesOf(run.machine).length,
+            rounds: run.rounds,
+            columns: run.steps.at(-1)!.table.suffixes.length,
+          };
+        };
+        const costs = { "all-suffixes": cost("all-suffixes"), "one-suffix": cost("one-suffix") };
+        return { appId: id, version, costs };
+      }),
+    );
+    response.json({ rows } satisfies CompareResponse);
   });
 
   server.post("/api/bugs", (request, response) => {
@@ -106,7 +146,11 @@ function readLearnRequest(body: unknown): LearnRequest {
   if (version !== "correct" && version !== "buggy") {
     throw new RequestError('Version must be "correct" or "buggy"');
   }
-  return { appId, version, testing: readTesting(body["testing"]) };
+  const counterexamples = COUNTEREXAMPLE_METHODS.find(
+    (method) => method === (body["counterexamples"] ?? "all-suffixes"),
+  );
+  if (!counterexamples) throw new RequestError("Unknown way to use counterexamples");
+  return { appId, version, testing: readTesting(body["testing"]), counterexamples };
 }
 
 function readTesting(value: unknown): TestingOptions {

@@ -1,5 +1,6 @@
 import type { MealyMachine } from "../core/mealy.ts";
 import { cartSpec } from "./cart.ts";
+import { lruCacheSpec } from "./lruCache.ts";
 import { otpSpec } from "./otp.ts";
 import { vendingSpec } from "./vending.ts";
 
@@ -7,6 +8,7 @@ const SPECS: Readonly<Record<string, MealyMachine>> = {
   otp: otpSpec,
   vending: vendingSpec,
   cart: cartSpec,
+  "lru-cache": lruCacheSpec,
 };
 
 /** The handwritten specification of an app. */

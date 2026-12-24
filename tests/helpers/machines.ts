@@ -1,8 +1,16 @@
 import type { BlackBoxApp, AppVersion } from "../../src/apps/types.ts";
 import type { EquivalenceTester } from "../../src/core/lstar.ts";
+import { DEFAULT_W_METHOD, type TestingOptions } from "../../src/core/testing.ts";
 import { statesOf, step, type MealyMachine, type Word } from "../../src/core/mealy.ts";
 import { seededRandom } from "../../src/core/random.ts";
 import { realMachine } from "./groundTruth.ts";
+
+/**
+ * W-method settings that are enough to learn both versions of an app. The real
+ * package needs 2 extra states: tests/realPackage.test.ts shows that 1 is too few.
+ */
+export const enoughFor = (id: string): TestingOptions =>
+  id === "lru-cache" ? { method: "w-method", extraStates: 2 } : DEFAULT_W_METHOD;
 
 /** The answer key of an app, in the same format as a learned machine. */
 export function realMealy(id: string, version: AppVersion): MealyMachine {

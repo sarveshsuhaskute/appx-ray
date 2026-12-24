@@ -1,4 +1,5 @@
 import type { BlackBoxApp } from "../apps/types.ts";
+import { splittingSuffix, suffixesOf, type CounterexampleMethod } from "./counterexample.ts";
 import { outputsOf, showWord, type MealyMachine, type Word } from "./mealy.ts";
 import { QueryOracle, type QueryStats } from "./oracle.ts";
 import { ObservationTable, type PartialDiagram, type TableSnapshot } from "./table.ts";
@@ -37,22 +38,24 @@ export interface LearningResult {
   readonly machine: MealyMachine;
   readonly rounds: number;
   readonly stats: QueryStats;
+  /** Number of actions in the longest query of the run, learning and testing together. */
+  readonly longestQuery: number;
   readonly steps: readonly LearningStep[];
 }
 
-/** Every non-empty suffix of a word, shortest first. */
-export function suffixesOf(word: Word): Word[] {
-  return word.map((_, i) => word.slice(word.length - 1 - i));
+export interface LearningOptions {
+  /** Stops the run if the app turns out not to be a small finite one. */
+  readonly maxStates?: number;
+  readonly counterexamples?: CounterexampleMethod;
 }
 
 /**
  * L* for Mealy machines. It touches the app only through `QueryOracle`.
- * `maxStates` stops the run if the app turns out not to be a small finite one.
  */
 export function learn(
   app: BlackBoxApp,
   findCounterexample: EquivalenceTester,
-  maxStates = 100,
+  { maxStates = 100, counterexamples = "all-suffixes" }: LearningOptions = {},
 ): LearningResult {
   const oracle = new QueryOracle(app);
   const table = new ObservationTable(oracle);
@@ -89,10 +92,11 @@ export function learn(
     const size = table.prefixes.length;
     record("hypothesis", `The table is closed. It describes a machine with ${size} states.`);
 
-    const found = findCounterexample(machine, oracle);
+    // A guess that contradicts its own table is wrong without asking the app anything.
+    const found = table.contradiction(machine) ?? findCounterexample(machine, oracle);
     if (found === null) {
       record("finished", `Testing found no difference between the guess and the app. Learned ${size} states.`);
-      return { machine, rounds: round, stats: oracle.stats(), steps };
+      return { machine, rounds: round, stats: oracle.stats(), longestQuery: oracle.longest, steps };
     }
 
     const { word: counterexample, predicted, actual } = trim(found, machine, oracle);
@@ -104,8 +108,13 @@ export function learn(
     );
 
     round += 1;
-    const newSuffixes = table.addSuffixes(suffixesOf(counterexample));
-    record("columns-added", `Added ${newSuffixes.length} suffixes as new columns.`, {
+    const useful =
+      counterexamples === "all-suffixes"
+        ? suffixesOf(counterexample)
+        : [splittingSuffix(counterexample, predicted, machine, table, oracle)];
+    const newSuffixes = table.addSuffixes(useful);
+    const count = newSuffixes.length;
+    record("columns-added", `Added ${count} ${count === 1 ? "suffix as a new column" : "suffixes as new columns"}.`, {
       counterexample,
       newSuffixes,
     });

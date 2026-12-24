@@ -54,7 +54,7 @@ describe("the learner cannot see inside an app", () => {
   it("nothing in the whole program looks inside an app except src/apps itself", () => {
     const offenders = filesIn("src")
       .filter((file) => !file.startsWith(resolve(ROOT, "src/apps")))
-      .filter((file) => /apps\/internal|peekState/.test(readFileSync(file, "utf8")));
+      .filter((file) => /apps\/(internal|external)|lru-cache-(buggy|fixed)|peekState/.test(readFileSync(file, "utf8")));
     expect(offenders).toEqual([]);
   });
 
@@ -75,6 +75,7 @@ describe("the learner cannot see inside an app", () => {
       `import "../../tests/helpers/groundTruth.ts";`,
       `import { otpSpec } from "../specs/otp.ts";`,
       `import { readFileSync } from "node:fs";`,
+      `import Cache from "lru-cache-buggy";`,
     ];
     for (const cheat of cheats) {
       const found = importsOf(cheat).flatMap((name) => violation(file, name) ?? []);

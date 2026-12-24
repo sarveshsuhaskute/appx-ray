@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import { showWord } from "../../core/mealy.ts";
-import { TOPICS, type StepNote, type TopicId } from "../theory.ts";
+import type { Impostor } from "../../server/contract.ts";
+import { describeImpostor, TOPICS, type StepNote, type TopicId } from "../theory.ts";
 
-export function TheoryPanel({ note }: { readonly note: StepNote }) {
+interface Props {
+  readonly note: StepNote;
+  readonly impostor: Impostor;
+}
+
+export function TheoryPanel({ note, impostor }: Props) {
   const [topicId, setTopicId] = useState<TopicId>(note.topic);
   // Follow the run, but let the reader open another topic until the next step.
   useEffect(() => setTopicId(note.topic), [note]);
@@ -38,6 +44,7 @@ export function TheoryPanel({ note }: { readonly note: StepNote }) {
         </div>
         <p>{topic.idea}</p>
         <p className="example">Example: {topic.example}</p>
+        {topicId === "decidability" && <p>{describeImpostor(impostor)}</p>}
       </div>
     </section>
   );

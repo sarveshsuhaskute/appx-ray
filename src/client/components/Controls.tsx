@@ -1,11 +1,14 @@
 import type { AppVersion } from "../../apps/types.ts";
+import { COUNTEREXAMPLE_METHODS, type CounterexampleMethod } from "../../core/counterexample.ts";
 import type { TestingOptions } from "../../core/testing.ts";
 import type { AppsResponse } from "../../server/contract.ts";
+import { METHOD_NAMES } from "../comparison.ts";
 
 export interface Settings {
   readonly appId: string;
   readonly version: AppVersion;
   readonly testing: TestingOptions;
+  readonly counterexamples: CounterexampleMethod;
 }
 
 interface Props {
@@ -16,11 +19,13 @@ interface Props {
   readonly onChange: (settings: Settings) => void;
   readonly onLearn: () => void;
   readonly onFindBugs: () => void;
+  readonly onCompare: () => void;
 }
 
 export function Controls(props: Props) {
-  const { info, settings, busy, canFindBugs, onChange, onLearn, onFindBugs } = props;
+  const { info, settings, busy, canFindBugs, onChange, onLearn, onFindBugs, onCompare } = props;
   const { testing } = settings;
+  const releases = info.apps.find(({ id }) => id === settings.appId)?.releases;
   const setTesting = (next: TestingOptions) => onChange({ ...settings, testing: next });
 
   return (
@@ -51,8 +56,8 @@ export function Controls(props: Props) {
             value={settings.version}
             onChange={(event) => onChange({ ...settings, version: event.target.value as AppVersion })}
           >
-            <option value="correct">Correct</option>
-            <option value="buggy">Buggy</option>
+            <option value="correct">Correct{releases && ` (${releases.correct})`}</option>
+            <option value="buggy">Buggy{releases && ` (${releases.buggy})`}</option>
           </select>
         </label>
         <label>
@@ -93,11 +98,29 @@ export function Controls(props: Props) {
               onChange={(maxLength) => setTesting({ ...testing, maxLength })} />
           </>
         )}
+        <label title="What to add to the table when a counterexample is found">
+          Columns
+          <select
+            value={settings.counterexamples}
+            onChange={(event) =>
+              onChange({ ...settings, counterexamples: event.target.value as CounterexampleMethod })
+            }
+          >
+            {COUNTEREXAMPLE_METHODS.map((method) => (
+              <option key={method} value={method}>
+                {METHOD_NAMES[method]}
+              </option>
+            ))}
+          </select>
+        </label>
         <button type="submit" className="primary">
           Learn
         </button>
         <button type="button" className="danger" disabled={!canFindBugs} onClick={onFindBugs}>
           Find bugs
+        </button>
+        <button type="button" onClick={onCompare}>
+          Compare
         </button>
       </fieldset>
     </form>

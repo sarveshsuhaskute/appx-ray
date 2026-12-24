@@ -17,6 +17,7 @@ import {
   appFrom,
   countDistinctStates,
   difference,
+  enoughFor,
   randomMachine,
   realMealy,
 } from "./helpers/machines.ts";
@@ -75,7 +76,7 @@ describe.each([DEFAULT_W_METHOD, DEFAULT_RANDOM])("bug finding with $method", (o
 
 describe("the reported sequence", () => {
   it.each(APPS.map(({ id }) => id))("is a shortest one for %s, by brute force", (id) => {
-    const { steps } = confirmed(checkApp(id, "buggy"));
+    const { steps } = confirmed(checkApp(id, "buggy", enoughFor(id)));
     const app = createApp(id, "buggy");
     for (let length = 1; length < steps.length; length++) {
       for (const word of wordsOfLength(app.actions, length)) {

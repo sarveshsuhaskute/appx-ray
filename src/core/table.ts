@@ -1,4 +1,4 @@
-import type { MealyMachine, Transition, Word } from "./mealy.ts";
+import { outputsOf, type MealyMachine, type Transition, type Word } from "./mealy.ts";
 import type { QueryOracle } from "./oracle.ts";
 
 const keyOf = (word: Word): string => JSON.stringify(word);
@@ -87,6 +87,29 @@ export class ObservationTable {
     if (this.stateOf(prefix) !== null) throw new Error("That row is already a known state");
     this.#prefixes.push(prefix);
     return this.stateOf(prefix)!;
+  }
+
+  /** The access word that stands for a state in the table. */
+  accessOf(state: string): Word {
+    return this.#prefixes[Number(state.slice(1))]!;
+  }
+
+  /**
+   * A word on which the machine disagrees with the table it was built from, or
+   * null. Impossible while E contains every suffix of its own words, but adding
+   * one suffix at a time (Rivest and Schapire) gives up that property.
+   */
+  contradiction(machine: MealyMachine): Word | null {
+    for (const [i, prefix] of this.#prefixes.entries()) {
+      const cells = this.#cells.get(keyOf(prefix))!;
+      for (const [column, suffix] of this.#suffixes.entries()) {
+        const predicted = outputsOf(machine, suffix, `q${i}`);
+        if (cells[column]!.some((output, j) => output !== predicted[j])) {
+          return [...prefix, ...suffix];
+        }
+      }
+    }
+    return null;
   }
 
   /** Add new columns and complete every row. Returns the columns really added. */

@@ -2,7 +2,7 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApi } from "../src/server/api.ts";
-import type { AppsResponse, BugResponse, LearnResponse } from "../src/server/contract.ts";
+import type { AppsResponse, BugResponse, CompareResponse, LearnResponse } from "../src/server/contract.ts";
 
 let server: Server;
 let base: string;
@@ -31,8 +31,8 @@ describe("the API", () => {
   it("lists the apps without mentioning the bugs", async () => {
     const response = await fetch(`${base}/api/apps`);
     const { apps } = (await response.json()) as AppsResponse;
-    expect(apps.map((app) => app.id)).toEqual(["otp", "vending", "cart"]);
-    expect(JSON.stringify(apps)).not.toMatch(/bug/i);
+    expect(apps.map((app) => app.id)).toEqual(["otp", "vending", "cart", "lru-cache"]);
+    expect(apps.map((app) => app.name + app.description).join()).not.toMatch(/bug/i);
   });
 
   it("learns an app, then finds and confirms its bug", async () => {
@@ -53,7 +53,48 @@ describe("the API", () => {
     expect(data.status).toBe("none");
   });
 
+  it("learns the same machine with one suffix, using fewer learning queries", async () => {
+    const request = { appId: "vending", version: "buggy", testing };
+    const all = (await post<LearnResponse>("/api/learn", request)).data;
+    const one = (
+      await post<LearnResponse>("/api/learn", { ...request, counterexamples: "one-suffix" })
+    ).data;
+    expect(all.counterexamples).toBe("all-suffixes");
+    expect(one.counterexamples).toBe("one-suffix");
+    expect(one.minimalStates).toBe(all.minimalStates);
+    expect(one.stats.learning.asked).toBeLessThan(all.stats.learning.asked);
+  });
+
+  it("describes an impostor larger than the guaranteed bound", async () => {
+    const { data } = await post<LearnResponse>("/api/learn", { appId: "otp", version: "correct", testing });
+    expect(data.impostor.honestFor).toBe(data.longestQuery);
+    expect(data.impostor.states).toBeGreaterThan(data.guarantee.maxStates!);
+  });
+
+  it("compares both methods with the numbers of real runs", async () => {
+    const { data } = await post<CompareResponse>("/api/compare", { testing });
+    expect(data.rows).toHaveLength(8);
+    const row = data.rows.find((r) => r.appId === "otp" && r.version === "buggy")!;
+    const { data: run } = await post<LearnResponse>("/api/learn", { appId: "otp", version: "buggy", testing });
+    expect(row.costs["all-suffixes"]).toEqual({
+      learning: run.stats.learning.asked,
+      testing: run.stats.testing.asked,
+      states: 6,
+      rounds: run.rounds,
+      columns: run.steps.at(-1)!.table.suffixes.length,
+    });
+  });
+
+  it("refuses to compare without a testing method", async () => {
+    expect((await post("/api/compare", {})).status).toBe(400);
+  });
+
   it.each([
+    [
+      "an unknown way to use counterexamples",
+      { appId: "otp", version: "correct", testing, counterexamples: "none" },
+      "Unknown way",
+    ],
     ["an unknown app", { appId: "bank", version: "correct", testing }, "Unknown app"],
     ["an unknown version", { appId: "otp", version: "best", testing }, "Version must be"],
     ["no testing method", { appId: "otp", version: "correct" }, "Choose a testing method"],
